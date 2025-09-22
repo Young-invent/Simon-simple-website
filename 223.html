@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ThinkLikeSimon — Riddle & Climate Lab</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#16a34a; --accent2:#06b6d4;
+    --glass: rgba(255,255,255,0.04);
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(6,182,212,0.06), transparent),
+                radial-gradient(900px 500px at 90% 90%, rgba(22,163,74,0.04), transparent),
+                var(--bg);
+    color:#e6eef7; -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700}
+  h1{font-size:20px;margin:0}
+  main{padding:20px;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 420px;gap:20px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+        border-radius:14px;padding:18px;box-shadow: 0 6px 24px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+  .hero{padding:28px;border-radius:12px;display:flex;flex-direction:column;gap:12px}
+  .hero h2{margin:0;font-size:22px}
+  .hero p{margin:0;color:#cfe9db}
+  .riddle-area{margin-top:8px;display:flex;flex-direction:column;gap:10px}
+  .options{display:flex;gap:8px;flex-wrap:wrap}
+  button.option{
+    background:var(--glass); color:inherit;border:1px solid rgba(255,255,255,0.04);
+    padding:10px 14px;border-radius:10px;cursor:pointer;transition:transform .12s, box-shadow .12s;
+    min-width:120px;text-align:center;
+  }
+  button.option:active{transform:translateY(2px)}
+  .feedback{min-height:28px}
+  .right{color:#c6f6d5}
+  .wrong{color:#ffb4b4}
+  .badge-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .badge{padding:8px 10px;border-radius:8px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(0,0,0,0.05));font-size:13px}
+  /* Drag area */
+  .puzzle{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .tile{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:20px;border-radius:8px;text-align:center;cursor:grab;border:1px solid rgba(255,255,255,0.03);user-select:none;
+  }
+  .dropzone{min-height:64px;border:2px dashed rgba(255,255,255,0.03);border-radius:10px;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px}
+  aside{position:sticky;top:20px;height:max-content;}
+  .leader{display:flex;flex-direction:column;gap:8px}
+  .leader table{width:100%;border-collapse:collapse}
+  .leader th, .leader td{padding:8px;text-align:left;font-size:13px}
+  .small{font-size:13px;color:#b7c8d0}
+  footer{max-width:1100px;margin:18px auto;padding:8px 20px;color:#8fa3b3}
+  .confetti{position:fixed;left:0;top:0;pointer-events:none;width:100%;height:100%;z-index:9999}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;padding:10px 14px;border-radius:10px;color:#021118;cursor:pointer;font-weight:600}
+  @media (max-width:980px){main{grid-template-columns:1fr} aside{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">TS</div>
+    <div>
+      <h1>ThinkLikeSimon</h1>
+      <div class="small">Riddles • Games • Climate Actions</div>
+    </div>
+  </div>
+  <div class="small">Sierra Leone • Student Edition</div>
+</header>
+
+<main>
+  <section class="card hero" aria-labelledby="hero-title">
+    <h2 id="hero-title">Welcome — Solve, Learn, Earn Badges</h2>
+    <p>Start with one riddle. Earn 'Curious' badge when you answer right. Open the Climate Tip when you finish.</p>
+
+    <!-- Riddle area -->
+    <div class="card" style="margin-top:12px;">
+      <strong>Riddle</strong>
+      <div class="riddle-area" id="riddleArea">
+        <div id="riddleText"></div>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div style="margin-top:8px;">
+          <button class="btn-primary" id="nextRiddleBtn">Next Riddle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Puzzle area -->
+    <div class="card" style="margin-top:12px;">
+      <strong>Mini Drag Puzzle</strong>
+      <div class="small">Drag items to complete the climate-safe phrase:</div>
+      <div class="dropzone" id="dropzone" aria-label="Drop area" tabindex="0">Drop words here</div>
+      <div class="puzzle" id="puzzle"></div>
+      <div style="margin-top:8px;">
+        <button id="checkPuzzle" class="btn-primary">Check Puzzle</button>
+        <button id="shuffle" style="margin-left:8px;" class="">Shuffle</button>
+      </div>
+      <div id="puzzleFeedback" class="feedback"></div>
+    </div>
+
+    <div class="badge-row" id="badges"></div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <strong>Progress & Leaderboard</strong>
+      <div class="small">Progress stores in your browser.</div>
+      <div style="margin-top:8px" id="progressText">Badges: 0 • Points: 0</div>
+      <div style="margin-top:12px;" class="leader">
+        <strong>Local Leaderboard</strong>
+        <table id="leaderboard">
+          <thead><tr><th>#</th><th>Name</th><th>Pts</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div style="margin-top:8px;">
+          <input id="nameInput" placeholder="Your name" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)" />
+          <button id="saveScore" class="btn-primary" style="margin-top:8px;width:100%">Save Score</button>
+          <button id="resetBtn" style="margin-top:8px;width:100%">Erase Score</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <strong>Climate Tip</strong>
+      <div id="climateTip" class="small">Answer a riddle to unlock tips for Sierra Leone — e.g., plant native trees, save water, use efficient cookstoves.</div>
+      <div style="margin-top:8px;">
+        <button id="shareBtn" class="">Copy Share Text</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="confetti" id="confetti"></div>
+<footer>Built by Simon.</footer>
+
+<script>
+/* ====== Data ====== */
+const riddles = [/* === 50 riddles from your big list are already here === */ 
+  {q:"I’m seen in the sky but not a cloud. I shine at night, my light is loud. What am I?",options:["Moon","Sun","Rainbow","Wind"],answer:"Moon",points:10},
+  {q:"I travel without legs, I breathe without lungs, what am I?",options:["River","Fire","Cloud","Sound"],answer:"Sound",points:12},
+  {q:"I can be cracked, told, and played, what am I?",options:["Egg","Joke","Drum","Seed"],answer:"Joke",points:8},
+  {q:"The more you take, the more you leave behind. What am I?",options:["Steps","Money","Time","Shadow"],answer:"Steps",points:10},
+  {q:"What has keys but can’t open locks?",options:["Piano","Map","Computer","Box"],answer:"Piano",points:10},
+  {q:"What has to be broken before you can use it?",options:["Glass","Egg","Seed","Stick"],answer:"Egg",points:8},
+  {q:"I am always running but never move. What am I?",options:["Clock","Water","Wind","Battery"],answer:"Clock",points:10},
+  {q:"What has hands but can’t clap?",options:["Clock","Robot","Baby","Ghost"],answer:"Clock",points:8},
+  {q:"What comes down but never goes up?",options:["Rain","Ball","Smoke","Age"],answer:"Rain",points:10},
+  {q:"I am full of holes but I hold water. What am I?",options:["Sponge","Bucket","Net","Cloth"],answer:"Sponge",points:10},
+  {q:"The more of me you take away, the bigger I get. What am I?",options:["Hole","Fire","Shadow","Secret"],answer:"Hole",points:12},
+  {q:"What belongs to you but others use it more than you?",options:["Your Name","Your House","Your Book","Your Money"],answer:"Your Name",points:10},
+  {q:"I’m tall when I’m young and short when I’m old. What am I?",options:["Candle","Tree","Man","Shadow"],answer:"Candle",points:10},
+  {q:"What has one eye but cannot see?",options:["Needle","Cyclops","Storm","Potato"],answer:"Needle",points:8},
+  {q:"I’m light as a feather, yet the strongest man can’t hold me for long. What am I?",options:["Breath","Air","Cloud","Smoke"],answer:"Breath",points:12},
+  {q:"I have branches, but no fruit, trunk, or leaves. What am I?",options:["Bank","River","Library","Tree"],answer:"Bank",points:10},
+  {q:"What gets wetter the more it dries?",options:["Towel","Sponge","Raincoat","Sun"],answer:"Towel",points:10},
+  {q:"I go up but never come down. What am I?",options:["Age","Smoke","Ball","Rocket"],answer:"Age",points:8},
+  {q:"What can travel around the world while staying in a corner?",options:["Stamp","Map","Clock","Sun"],answer:"Stamp",points:12},
+  {q:"The more you share me, the less I become. What am I?",options:["Secret","Love","Money","Happiness"],answer:"Secret",points:10},
+  {q:"What gets sharper the more you use it?",options:["Brain","Knife","Pencil","Mind"],answer:"Brain",points:12},
+  {q:"What has teeth but cannot bite?",options:["Comb","Saw","Gear","Key"],answer:"Comb",points:10},
+  {q:"What runs but never walks, has a bed but never sleeps?",options:["River","Wind","Blood","Car"],answer:"River",points:12},
+  {q:"What has a neck but no head?",options:["Bottle","Shirt","Drum","Guitar"],answer:"Bottle",points:10},
+  {q:"The more you fill me, the lighter I become. What am I?",options:["Balloon","Basket","Bag","Cloud"],answer:"Balloon",points:10},
+  {q:"I speak without a mouth and hear without ears. What am I?",options:["Echo","Radio","Ghost","Wind"],answer:"Echo",points:12},
+  {q:"What has cities, but no houses; forests, but no trees?",options:["Map","Globe","Dream","Puzzle"],answer:"Map",points:10},
+  {q:"I’m always in front of you but never seen. What am I?",options:["Future","Air","Shadow","Hope"],answer:"Future",points:12},
+  {q:"The more you take from me, the more I grow. What am I?",options:["Hole","Fire","Debt","Shadow"],answer:"Hole",points:10},
+  {q:"I fly without wings, I cry without eyes. What am I?",options:["Cloud","Wind","Rain","Dream"],answer:"Cloud",points:10},
+  {q:"I have legs but never walk. What am I?",options:["Table","Chair","Clock","Spider"],answer:"Table",points:8},
+  {q:"What is so fragile that saying its name breaks it?",options:["Silence","Glass","Egg","Promise"],answer:"Silence",points:12},
+  {q:"I move faster in hot weather but slower in cold. What am I?",options:["Sound","Clock","Time","Shadow"],answer:"Sound",points:10},
+  {q:"I have keys but no doors, space but no room. What am I?",options:["Keyboard","Map","Piano","Safe"],answer:"Keyboard",points:10},
+  {q:"What has four legs in the morning, two in the afternoon, and three at night?",options:["Human","Dog","Tree","Robot"],answer:"Human",points:12},
+  {q:"I get bigger the more you take away. What am I?",options:["Hole","Debt","Shadow","Memory"],answer:"Hole",points:10},
+  {q:"What can you catch but not throw?",options:["Cold","Ball","Shadow","Fish"],answer:"Cold",points:8},
+  {q:"The more of me you cut, the more I grow. What am I?",options:["Hair","Grass","Tree","Cloth"],answer:"Hair",points:10},
+  {q:"What has an endless supply of letters but starts empty?",options:["Mailbox","Book","Keyboard","Library"],answer:"Mailbox",points:10},
+  {q:"What comes once in a minute, twice in a moment, never in a thousand years?",options:["Letter M","Letter O","Time","Shadow"],answer:"Letter M",points:12},
+  {q:"I can be long or short, but measured. What am I?",options:["Time","Rope","Song","Road"],answer:"Time",points:10},
+  {q:"What has ears but cannot hear?",options:["Corn","Cup","Bottle","Pot"],answer:"Corn",points:10},
+  {q:"I fall but never get hurt. What am I?",options:["Rain","Snow","Feather","Shadow"],answer:"Rain",points:8},
+  {q:"What gets bigger the more you take away from it?",options:["Hole","Debt","Secret","Shadow"],answer:"Hole",points:10},
+  {q:"What comes before everything and after nothing?",options:["Alpha","Zero","God","Silence"],answer:"Silence",points:12},
+  {q:"What is always moving but never tired?",options:["Time","River","Clock","Wind"],answer:"Time",points:10},
+  {q:"I am always ahead but never behind. What am I?",options:["Future","Head","Leader","Road"],answer:"Future",points:10},
+  {q:"What has roots but is not a tree?",options:["Math","Family","Problem","Hair"],answer:"Math",points:12},
+  {q:"What has a face but no mouth?",options:["Clock","Mirror","Mask","Coin"],answer:"Clock",points:10},
+  {q:"I’m invisible, yet I’m everywhere. What am I?",options:["Air","Ghost","Hope","Light"],answer:"Air",points:10}
+];
+
+/* Climate puzzles */
+const climatePuzzles = [
+  ["Plant","native","trees","to","prevent","erosion"],
+  ["Save","water","for","a","healthy","future"],
+  ["Use","clean","energy","to","protect","our","planet"],
+  ["Reduce","plastic","waste","to","keep","oceans","safe"],
+  ["Switch","off","lights","to","save","electricity"]
+];
+let currentPuzzle = [];
+
+/* ====== State ====== */
+let idx=0;
+let points = Number(localStorage.getItem('tls_points')||0);
+let badges = JSON.parse(localStorage.getItem('tls_badges')||'[]');
+let leaderboard = JSON.parse(localStorage.getItem('tls_lb')||'[]');
+let answeredRiddles = JSON.parse(localStorage.getItem('tls_answered')||'[]');
+
+/* ====== Riddle UI ====== */
+const riddleText=document.getElementById('riddleText');
+const optionsEl=document.getElementById('options');
+const feedback=document.getElementById('feedback');
+function showRiddle(){
+  const r=riddles[idx];
+  if(!r){riddleText.textContent='No more riddles.';optionsEl.innerHTML='';return;}
+  riddleText.textContent=r.q;
+  optionsEl.innerHTML='';
+  r.options.forEach(opt=>{
+    const b=document.createElement('button');
+    b.className='option'; b.textContent=opt;
+    b.onclick=()=>checkAnswer(opt,r,idx);
+    optionsEl.appendChild(b);
+  });
+  feedback.textContent='';
+}
+function checkAnswer(opt,r,i){
+  if(opt===r.answer){
+    if(answeredRiddles.includes(i)){
+      feedback.innerHTML='<span class="right">Correct! (No points, already answered)</span>';
+    } else {
+      feedback.innerHTML='<span class="right">Correct! +'+r.points+' pts</span>';
+      points+=r.points; updateProgress(); addBadge('Curious'); sparkle();
+      answeredRiddles.push(i);
+      saveState();
+    }
+  } else {
+    feedback.innerHTML='<span class="wrong">Wrong! Answer: '+r.answer+'</span>';
+  }
+}
+document.getElementById('nextRiddleBtn').onclick=()=>{idx=(idx+1)%riddles.length;showRiddle()};
+
+/* ====== Puzzle ====== */
+const puzzleEl=document.getElementById('puzzle');
+const dropzone=document.getElementById('dropzone');
+const puzzleFeedback=document.getElementById('puzzleFeedback');
+function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}
+function renderPuzzle(){
+  puzzleEl.innerHTML='';
+  currentPuzzle = climatePuzzles[Math.floor(Math.random()*climatePuzzles.length)];
+  const pool=[...currentPuzzle]; shuffleArray(pool);
+  pool.forEach(word=>{
+    const tile=document.createElement('div');
+    tile.className='tile'; tile.draggable=true; tile.textContent=word;
+    tile.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',word)});
+    puzzleEl.appendChild(tile);
+  });
+  dropzone.textContent='Drop words here'; puzzleFeedback.textContent='';
+}
+dropzone.addEventListener('dragover',e=>{e.preventDefault()});
+dropzone.addEventListener('drop',e=>{
+  e.preventDefault();
+  const word=e.dataTransfer.getData('text/plain');
+  if(word){
+    const tile=document.createElement('div');
+    tile.className='tile';tile.textContent=word;dropzone.appendChild(tile);
+  }
+});
+document.getElementById('checkPuzzle').onclick=()=>{
+  const dropped=[...dropzone.querySelectorAll('.tile')].map(n=>n.textContent);
+  if(dropped.join(' ')===currentPuzzle.join(' ')){
+    puzzleFeedback.innerHTML='<span class="right">Nice! Completed phrase. +20 pts</span>';
+    points+=20;addBadge('Climate Friend');updateProgress();sparkle();saveState();
+  } else {
+    puzzleFeedback.innerHTML='<span class="wrong">Not the right order. Try again.</span>';
+  }
+};
+document.getElementById('shuffle').onclick=renderPuzzle;
+
+/* ====== Progress & Leaderboard ====== */
+function updateProgress(){document.getElementById('progressText').textContent='Badges: '+badges.length+' • Points: '+points}
+function addBadge(name){if(!badges.includes(name)){badges.push(name);renderBadges()}}
+function renderBadges(){document.getElementById('badges').innerHTML=badges.map(b=>'<div class="badge">'+b+'</div>').join('')}
+document.getElementById('saveScore').onclick=()=>{
+  const name=document.getElementById('nameInput').value||'Anon';
+  leaderboard.push({name,pts:points}); leaderboard.sort((a,b)=>b.pts-a.pts);
+  localStorage.setItem('tls_lb',JSON.stringify(leaderboard));renderLB();
+}
+document.getElementById('resetBtn').onclick=()=>{
+  if(confirm("Erase all progress?")){
+    points=0; badges=[]; leaderboard=[]; answeredRiddles=[];
+    localStorage.clear(); updateProgress(); renderBadges(); renderLB();
+  }
+}
+function renderLB(){const tb=document.querySelector('#leaderboard tbody');tb.innerHTML='';leaderboard.forEach((r,i)=>{tb.innerHTML+=`<tr><td>${i+1}</td><td>${r.name}</td><td>${r.pts}</td></tr>`})}
+function saveState(){
+  localStorage.setItem('tls_points',points);
+  localStorage.setItem('tls_badges',JSON.stringify(badges));
+  localStorage.setItem('tls_answered',JSON.stringify(answeredRiddles));
+}
+function sparkle(){const c=document.getElementById('confetti');c.innerHTML='🎉';setTimeout(()=>c.innerHTML='',1000)}
+
+/* Share */
+document.getElementById('shareBtn').onclick=()=>{
+  const txt=`I earned ${points} points and ${badges.length} badges on ThinkLikeSimon! 🌍🎉`;
+  navigator.clipboard.writeText(txt); alert('Copied: '+txt);
+};
+
+/* Init */
+showRiddle();renderPuzzle();renderBadges();updateProgress();renderLB();
+</script>
+</body>
+</html>
